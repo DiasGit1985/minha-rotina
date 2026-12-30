@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b4cc4">
+<meta name="robots" content="noindex, nofollow">
+<title>Minha Rotina · Painel dos Pais</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root{--roxo:#5b4cc4;--roxo2:#ece9ff;--verde:#1f9d6b;--verde2:#e3f6ee;--laranja:#b8650f;--laranja2:#fdf0e1;--vermelho:#c94444;--vermelho2:#fbe7e7;--cinza:#6b6b80;--fundo:#f7f6fb;--card:#fff;--borda:#e4e2ee;--texto:#23223a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px;line-height:1.45}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 14px}
+header h1{font-size:20px;margin:0}
+header small{display:block;color:var(--cinza);font-size:13px;font-weight:400}
+h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:16px;padding:16px;margin-bottom:12px}
+.faixa{border-radius:12px;padding:11px 14px;font-weight:600;margin-bottom:12px;font-size:15px}
+.faixa.prioridade{background:var(--laranja2);color:#8a4a0d}.faixa.livre{background:var(--verde2);color:#0f6644}
+.faixa.encerrado,.faixa.fora,.faixa.offline{background:var(--roxo2);color:#3b2fa0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--fundo);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--cinza)}
+.barra{height:10px;background:#eeedf5;border-radius:99px;overflow:hidden;margin:4px 0 10px}
+.barra>div{height:100%;background:var(--roxo);border-radius:99px}.barra.ok>div{background:var(--verde)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;background:var(--roxo);color:#fff;min-height:44px}
+.btn.sec{background:var(--roxo2);color:var(--roxo)}.btn.verde{background:var(--verde)}.btn.vermelho{background:var(--vermelho)}
+.btn.full{width:100%}.btn[disabled]{opacity:.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label.campo{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+input[type=text],input[type=number],input[type=email],input[type=password],input[type=time],input[type=url],textarea,select{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:10px;font-size:16px;font-family:inherit;background:#fff}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.dias{display:flex;flex-wrap:wrap;gap:6px}
+.dias label{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--borda);border-radius:99px;font-size:14px}
+.chk{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.chk input{width:20px;height:20px}
+.muted{color:var(--cinza);font-size:14px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--verde2);color:var(--verde)}.pill.nao{background:var(--vermelho2);color:var(--vermelho)}.pill.ia{background:var(--laranja2);color:#8a4a0d}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--borda)}th{color:var(--cinza);font-weight:600;font-size:12px}
+details summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";float:right;color:var(--cinza)}details[open] summary::after{content:"–"}
+.aviso{background:var(--laranja2);color:#8a4a0d;padding:12px;border-radius:12px;font-size:14px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#23223a;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.hidden{display:none!important}
+.linkbtn{background:none;border:0;color:var(--roxo);font-weight:600;cursor:pointer;font-size:14px;padding:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <section id="telaLogin" class="hidden">
+    <header><h1>Minha Rotina<small>Painel dos Pais</small></h1></header>
+    <div class="card">
+      <h2 id="loginTitulo">Entrar</h2>
+      <form id="formLogin">
+        <label class="campo" for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label class="campo" for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" minlength="8" required>
+        <p style="margin-top:16px"><button class="btn full" type="submit" id="btnLogin">Entrar</button></p>
+      </form>
+      <p class="muted" id="loginMsg"></p>
+      <p style="text-align:center"><button class="linkbtn" id="btnTrocaModo" type="button">Primeiro acesso? Criar conta</button></p>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="telaPainel" class="hidden">
+    <header>
+      <h1 id="titulo">Minha Rotina<small id="subtitulo">Painel dos Pais</small></h1>
+      <button class="linkbtn" id="btnSair">Sair</button>
+    </header>
+
+    <div id="semAcesso" class="aviso hidden">Esta conta não tem acesso ao painel. Entre com a conta do responsável.</div>
+
+    <div id="pendentes"></div>
+
+    <div id="semDispositivo" class="card hidden">
+      <h2>Nenhum notebook vinculado ainda</h2>
+      <p class="muted">Quando a versão 1.2 da extensão chegar ao notebook (ela se atualiza sozinha pela Chrome Web Store), ele aparece aqui para você vincular. Esta página se atualiza a cada minuto.</p>
+    </div>
+
+    <div id="conteudo" class="hidden">
+      <select id="selDispositivo" class="hidden" style="margin-bottom:12px"></select>
+
+      <div id="faixa" class="faixa"></div>
+
+      <div class="card">
+        <h2>Hoje</h2>
+        <div class="kpis">
+          <div class="kpi"><b id="kIngles">0</b><span>min de inglês</span></div>
+          <div class="kpi"><b id="kTarefas">0/0</b><span>tarefas</span></div>
+          <div class="kpi"><b id="kCriativo">0</b><span>min livres</span></div>
+        </div>
+        <div class="muted" id="metaTxt"></div>
+        <div class="barra" id="barraMeta"><div style="width:0"></div></div>
+        <div class="grid3">
+          <button class="btn verde" data-bonus="15">+15 min</button>
+          <button class="btn verde" data-bonus="30">+30 min</button>
+          <button class="btn sec" data-bonus="0">Zerar bônus</button>
+        </div>
+        <p style="margin:10px 0 0"><button class="btn sec full" id="btnLiberarHoje">Liberar criatividade hoje</button></p>
+        <p class="muted" id="vistoTxt" style="margin:10px 0 0"></p>
+      </div>
+
+      <div class="card">
+        <h2>Inteligência Artificial</h2>
+        <p id="iaStatus" style="margin:0 0 10px"></p>
+        <div class="grid3">
+          <button class="btn" data-ia="30">30 min</button>
+          <button class="btn" data-ia="60">1 hora</button>
+          <button class="btn vermelho" data-ia="0">Bloquear</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="semIANoGoogle"> Google sem resumo por IA</label>
+      </div>
+
+      <div class="card">
+        <details id="detRotina">
+          <summary>Rotina e prioridade</summary>
+          <label class="campo">Nome</label><input type="text" id="nome">
+          <label class="campo">Meta diária do curso (minutos)</label><input type="number" id="metaIngles" min="0" max="300" inputmode="numeric">
+          <label class="campo">Link do curso</label><input type="url" id="linkCurso">
+          <label class="campo">Sites do curso (um por linha)</label><textarea id="dominiosPrioridade" style="min-height:70px"></textarea>
+          <label class="campo">Tarefas obrigatórias (uma por linha)</label><textarea id="tarefas" style="min-height:70px"></textarea>
+          <label class="campo">Dias com meta</label><div class="dias" id="dias"></div>
+          <label class="campo">Horário permitido</label>
+          <div class="grid2"><input type="time" id="horarioInicio"><input type="time" id="horarioFim"></div>
+          <label class="campo">Tempo livre por dia (minutos)</label><input type="number" id="limiteCriativo" min="0" max="600" inputmode="numeric">
+          <label class="campo">Depois da prioridade, liberar</label>
+          <select id="modoLivre"><option value="lista">Só a lista Criatividade</option><option value="aberto">Internet aberta (exceto bloqueados e IA)</option></select>
+          <p style="margin-top:14px"><button class="btn full" data-salvar>Salvar rotina</button></p>
+        </details>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>Listas de sites</summary>
+          <p class="muted">Um por linha. "site.com" já inclui os subdomínios.</p>
+          <label class="campo">Criatividade (após a prioridade)</label><textarea id="criativos"></textarea>
+          <label class="campo">Sempre permitidos</label><textarea id="sempre"></textarea>
+          <label class="campo">Sempre bloqueados</label><textarea id="bloqueados"></textarea>
+          <label class="campo">IA e "respostas prontas"</label><textarea id="ia"></textarea>
+          <p style="margin-top:14px"><button class="btn full" data-salvar>Salvar listas</button></p>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>Últimos 14 dias</h2>
+        <table><thead><tr><th>Dia</th><th>Inglês</th><th>Tarefas</th><th>Livre</th><th>IA</th></tr></thead><tbody id="hist"></tbody></table>
+      </div>
+
+      <div class="card">
+        <h2>Tentativas bloqueadas hoje</h2>
+        <div id="tentativas" class="muted"></div>
+      </div>
+
+      <p class="muted" style="text-align:center">As mudanças chegam ao notebook em até 2 minutos, quando ele está ligado e com internet.</p>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://enszinyoibjtkyuacgun.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVuc3ppbnlvaWJqdGt5dWFjZ3VuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2NTEwOTQsImV4cCI6MjExNDIyNzA5NH0.pJGQBww6y43xw0_mqhj1yHN2HKihq4AiY3_NKLizAX0";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, storageKey: "minha-rotina-pais" } });
+
+const $ = (id) => document.getElementById(id);
+const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const LISTAS = ["dominiosPrioridade","criativos","sempre","bloqueados","ia"];
+const PADRAO = { nome:"", metaIngles:30, linkCurso:"", dominiosPrioridade:[], tarefas:[], diasComMeta:[1,2,3,4,5],
+  horarioInicio:"07:00", horarioFim:"21:30", limiteCriativo:60, modoLivre:"lista", criativos:[], sempre:[],
+  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{} };
+
+let estado = { dispositivos: [], atual: null, cfg: null, versao: 0, dias: [] };
+let criando = false;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function hojeKey(d = new Date()) { const p = (n) => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function normalizar(e) { return String(e||"").trim().toLowerCase().replace(/^[a-z]+:\/\//,"").replace(/^www\./,"").replace(/[?#].*$/,"").replace(/\/+$/,""); }
+function limparLista(txt) { return [...new Set(txt.split("\n").map(normalizar).filter(Boolean))]; }
+function hora(t) { return new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }
+function haQuanto(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 2) return "agora há pouco"; if (min < 60) return `há ${min} min`;
+  const h = Math.round(min/60); if (h < 24) return `há ${h} h`; return `há ${Math.round(h/24)} dia(s)`;
+}
+
+// ---------- login ----------
+function mostrar(tela) { $("telaLogin").classList.toggle("hidden", tela !== "login"); $("telaPainel").classList.toggle("hidden", tela !== "painel"); }
+
+$("btnTrocaModo").onclick = () => {
+  criando = !criando;
+  $("loginTitulo").textContent = criando ? "Criar conta do responsável" : "Entrar";
+  $("btnLogin").textContent = criando ? "Criar conta" : "Entrar";
+  $("btnTrocaModo").textContent = criando ? "Já tenho conta. Entrar" : "Primeiro acesso? Criar conta";
+  $("senha").autocomplete = criando ? "new-password" : "current-password";
+  $("loginMsg").textContent = criando ? "Use uma senha com pelo menos 8 caracteres." : "";
+};
+
+$("formLogin").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim(), password = $("senha").value;
+  $("btnLogin").disabled = true; $("loginMsg").textContent = "Aguarde…";
+  try {
+    if (criando) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (!data.session) { $("loginMsg").textContent = "Conta criada! Confirme pelo link enviado ao seu e-mail e depois volte aqui para entrar."; return; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+    await iniciarPainel();
+  } catch (err) {
+    $("loginMsg").textContent = /Invalid login/i.test(err.message) ? "E-mail ou senha incorretos." :
+      /not confirmed/i.test(err.message) ? "Confirme seu e-mail pelo link recebido antes de entrar." : "Erro: " + err.message;
+  } finally { $("btnLogin").disabled = false; }
+};
+
+$("btnSair").onclick = async () => { await sb.auth.signOut(); mostrar("login"); };
+
+// ---------- dados ----------
+async function iniciarPainel() {
+  mostrar("painel");
+  const { data: ok, error } = await sb.rpc("rotina_tornar_pai");
+  if (error || !ok) { $("semAcesso").classList.remove("hidden"); $("conteudo").classList.add("hidden"); return; }
+  $("semAcesso").classList.add("hidden");
+  await carregar();
+  clearInterval(window._loop); window._loop = setInterval(carregar, 60000);
+}
+
+async function carregar() {
+  const [{ data: pend }, { data: disps }] = await Promise.all([
+    sb.rpc("rotina_pendentes"),
+    sb.from("rotina_dispositivos").select("id,nome,visto_em,versao_ext").order("visto_em", { ascending: false })
+  ]);
+  renderPendentes(pend || []);
+  estado.dispositivos = disps || [];
+  $("semDispositivo").classList.toggle("hidden", estado.dispositivos.length > 0);
+  $("conteudo").classList.toggle("hidden", estado.dispositivos.length === 0);
+  if (!estado.dispositivos.length) return;
+  if (!estado.atual || !estado.dispositivos.some((d) => d.id === estado.atual)) estado.atual = estado.dispositivos[0].id;
+  const sel = $("selDispositivo");
+  sel.classList.toggle("hidden", estado.dispositivos.length < 2);
+  sel.innerHTML = estado.dispositivos.map((d) => `<option value="${d.id}" ${d.id === estado.atual ? "selected" : ""}>${esc(d.nome)}</option>`).join("");
+  await carregarDispositivo();
+}
+$("selDispositivo").onchange = (e) => { estado.atual = e.target.value; carregarDispositivo(true); };
+
+async function carregarDispositivo(forcarForm = false) {
+  const id = estado.atual;
+  const desde = new Date(); desde.setDate(desde.getDate() - 14);
+  const [{ data: cfgRow }, { data: dias }] = await Promise.all([
+    sb.from("rotina_config").select("dados,versao").eq("dispositivo_id", id).single(),
+    sb.from("rotina_dias").select("*").eq("dispositivo_id", id).gte("data", hojeKey(desde)).order("data", { ascending: false })
+  ]);
+  const mudouVersao = !estado.cfg || (cfgRow && cfgRow.versao !== estado.versao);
+  estado.cfg = { ...PADRAO, ...((cfgRow && cfgRow.dados) || {}) };
+  estado.versao = cfgRow ? cfgRow.versao : 0;
+  estado.dias = dias || [];
+  if (forcarForm || mudouVersao) preencherForm();
+  renderStatus();
+}
+
+// ---------- pendentes ----------
+function renderPendentes(lista) {
+  $("pendentes").innerHTML = lista.map((p) => `
+    <div class="card" style="border-color:var(--roxo)">
+      <h2>Novo notebook encontrado</h2>
+      <p style="margin:0 0 6px"><b>${esc(p.nome)}</b> · código <b>${esc(p.codigo)}</b></p>
+      <p class="muted" style="margin:0 0 10px">Visto ${haQuanto(p.visto_em)}. Se for o notebook da sua família, vincule para controlar por aqui.</p>
+      <button class="btn full" data-vincular="${p.id}" data-codigo="${esc(p.codigo)}">Vincular este notebook</button>
+    </div>`).join("");
+  document.querySelectorAll("[data-vincular]").forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    const { data, error } = await sb.rpc("rotina_vincular", { p_id: b.dataset.vincular, p_codigo: b.dataset.codigo });
+    if (error || !data) { toast("Não foi possível vincular."); b.disabled = false; return; }
+    toast("Notebook vinculado!"); estado.atual = b.dataset.vincular; estado.cfg = null; carregar();
+  });
+}
+
+// ---------- status ----------
+function prioridadeCumprida(cfg, d, data) {
+  const extra = (cfg.porDia || {})[data] || {};
+  if (extra.liberado) return true;
+  const dow = new Date(data + "T12:00:00").getDay();
+  if (!cfg.diasComMeta.includes(dow)) return true;
+  const checks = (d && d.checks) || {};
+  return (d ? d.prioridade_seg : 0) >= cfg.metaIngles * 60 && cfg.tarefas.every((t) => checks[t]);
+}
+
+function renderStatus() {
+  const cfg = estado.cfg, hoje = hojeKey();
+  const d = estado.dias.find((x) => x.data === hoje) || { prioridade_seg: 0, criativo_seg: 0, checks: {}, tentativas: [], modo: null };
+  const disp = estado.dispositivos.find((x) => x.id === estado.atual) || {};
+  const extra = (cfg.porDia || {})[hoje] || {};
+  const temMeta = cfg.diasComMeta.includes(new Date().getDay());
+  const meta = temMeta ? cfg.metaIngles : 0;
+  const ingles = Math.floor(d.prioridade_seg / 60);
+  const feitas = cfg.tarefas.filter((t) => (d.checks || {})[t]).length;
+  const limite = cfg.limiteCriativo + (extra.bonusMin || 0);
+
+  $("subtitulo").textContent = cfg.nome ? `Rotina de ${cfg.nome}` : "Painel dos Pais";
+  const minutosOff = (Date.now() - new Date(disp.visto_em).getTime()) / 60000;
+  const NOMES = { prioridade: "Fazendo a prioridade (inglês e tarefas)", livre: "Prioridade cumprida: criatividade liberada", encerrado: "Tempo livre de hoje encerrado", fora: "Fora do horário de uso" };
+  const modo = minutosOff > 10 ? "offline" : (d.modo || "prioridade");
+  $("faixa").className = "faixa " + modo;
+  $("faixa").textContent = modo === "offline" ? `Notebook desligado ou sem internet (visto ${haQuanto(disp.visto_em)})` : NOMES[modo] || modo;
+
+  $("kIngles").textContent = ingles;
+  $("kTarefas").textContent = `${feitas}/${cfg.tarefas.length}`;
+  $("kCriativo").textContent = Math.floor(d.criativo_seg / 60);
+  $("metaTxt").textContent = temMeta ? `Meta de inglês: ${ingles} de ${meta} min · Tempo livre: até ${limite} min${extra.bonusMin ? ` (inclui +${extra.bonusMin} de bônus)` : ""}` : `Hoje não há meta · Tempo livre: até ${limite} min`;
+  const pct = meta ? Math.min(100, d.prioridade_seg / (meta * 60) * 100) : 100;
+  $("barraMeta").firstElementChild.style.width = pct + "%";
+  $("barraMeta").classList.toggle("ok", pct >= 100);
+  $("btnLiberarHoje").textContent = extra.liberado ? "Desfazer liberação de hoje" : "Liberar criatividade hoje (sem cumprir meta)";
+  $("vistoTxt").textContent = `Última conexão do notebook: ${haQuanto(disp.visto_em)} · extensão ${disp.versao_ext || "?"}`;
+
+  const ate = cfg.iaLiberadaAte || 0;
+  $("iaStatus").innerHTML = cfg.iaSempreLiberada ? '<span class="pill nao">IA sempre liberada</span>'
+    : Date.now() < ate ? `<span class="pill ia">IA liberada até ${hora(ate)}</span>` : '<span class="pill ok">IA bloqueada</span>';
+  $("semIANoGoogle").checked = !!cfg.semIANoGoogle;
+
+  // histórico
+  const linhas = [];
+  for (let i = 0; i < 14; i++) {
+    const dt = new Date(); dt.setDate(dt.getDate() - i);
+    const k = hojeKey(dt), r = estado.dias.find((x) => x.data === k);
+    const temM = cfg.diasComMeta.includes(dt.getDay());
+    const ok = prioridadeCumprida(cfg, r, k);
+    const ia = r ? (r.tentativas || []).filter((t) => t.m === "ia").length : 0;
+    linhas.push(`<tr><td>${dt.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})}</td>
+      <td>${r ? Math.floor(r.prioridade_seg/60) + " min" : "—"} ${r && temM ? `<span class="pill ${ok ? "ok" : "nao"}">${ok ? "ok" : "não"}</span>` : ""}</td>
+      <td>${r ? cfg.tarefas.filter((t) => (r.checks||{})[t]).length + "/" + cfg.tarefas.length : "—"}</td>
+      <td>${r ? Math.floor(r.criativo_seg/60) + " min" : "—"}</td>
+      <td>${ia ? `<span class="pill ia">${ia}</span>` : r ? "0" : "—"}</td></tr>`);
+  }
+  $("hist").innerHTML = linhas.join("");
+
+  const MOT = { ia: "IA", bloqueado: "site bloqueado", prioridade: "antes da prioridade", encerrado: "após o tempo livre", livre: "fora da lista", fora: "fora do horário" };
+  const tent = (d.tentativas || []).slice().reverse().slice(0, 40);
+  $("tentativas").innerHTML = tent.length ? tent.map((t) => `${hora(t.t)} · ${esc(t.host)} <span class="pill ${t.m === "ia" ? "ia" : "nao"}">${MOT[t.m] || esc(t.m)}</span>`).join("<br>") : "Nenhuma.";
+}
+
+// ---------- formulário ----------
+function preencherForm() {
+  const cfg = estado.cfg;
+  for (const k of ["nome","metaIngles","linkCurso","horarioInicio","horarioFim","limiteCriativo","modoLivre"]) $(k).value = cfg[k];
+  for (const k of LISTAS) $(k).value = (cfg[k] || []).join("\n");
+  $("tarefas").value = (cfg.tarefas || []).join("\n");
+  $("dias").innerHTML = DIAS.map((d, i) => `<label><input type="checkbox" value="${i}" ${cfg.diasComMeta.includes(i) ? "checked" : ""}>${d}</label>`).join("");
+}
+
+async function gravar(alterar, msg) {
+  // relê a versão atual antes de gravar, para não sobrescrever algo mais novo
+  const { data: atual } = await sb.from("rotina_config").select("dados").eq("dispositivo_id", estado.atual).single();
+  const dados = { ...PADRAO, ...((atual && atual.dados) || {}) };
+  alterar(dados);
+  // guarda só os últimos 7 dias de ajustes diários
+  const limite = new Date(); limite.setDate(limite.getDate() - 7);
+  for (const k of Object.keys(dados.porDia || {})) if (k < hojeKey(limite)) delete dados.porDia[k];
+  const { error } = await sb.from("rotina_config").update({ dados }).eq("dispositivo_id", estado.atual);
+  if (error) { toast("Erro ao salvar: " + error.message); return; }
+  toast(msg || "Salvo! Chega ao notebook em até 2 min.");
+  await carregarDispositivo();
+}
+
+document.querySelectorAll("[data-salvar]").forEach((b) => b.onclick = () => gravar((c) => {
+  c.nome = $("nome").value.trim() || c.nome;
+  c.metaIngles = Math.max(0, Number($("metaIngles").value) || 0);
+  c.linkCurso = $("linkCurso").value.trim();
+  c.horarioInicio = $("horarioInicio").value || "07:00";
+  c.horarioFim = $("horarioFim").value || "21:30";
+  c.limiteCriativo = Math.max(0, Number($("limiteCriativo").value) || 0);
+  c.modoLivre = $("modoLivre").value;
+  c.tarefas = $("tarefas").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  c.diasComMeta = [...$("dias").querySelectorAll("input:checked")].map((x) => Number(x.value));
+  for (const k of LISTAS) c[k] = limparLista($(k).value);
+  if (c.linkCurso) { try { const h = new URL(c.linkCurso).hostname.replace(/^www\./, ""); if (!c.dominiosPrioridade.includes(h)) c.dominiosPrioridade.push(h); } catch {} }
+}));
+
+document.querySelectorAll("[data-bonus]").forEach((b) => b.onclick = () => gravar((c) => {
+  const k = hojeKey(); c.porDia = c.porDia || {}; const e = c.porDia[k] = c.porDia[k] || {};
+  const n = Number(b.dataset.bonus); e.bonusMin = n ? (e.bonusMin || 0) + n : 0;
+}, Number(b.dataset.bonus) ? `+${b.dataset.bonus} min de tempo livre hoje` : "Bônus de hoje zerado"));
+
+$("btnLiberarHoje").onclick = () => gravar((c) => {
+  const k = hojeKey(); c.porDia = c.porDia || {}; const e = c.porDia[k] = c.porDia[k] || {};
+  e.liberado = !e.liberado;
+}, "Atualizado!");
+
+document.querySelectorAll("[data-ia]").forEach((b) => b.onclick = () => gravar((c) => {
+  const min = Number(b.dataset.ia);
+  c.iaLiberadaAte = min ? Date.now() + min * 60000 : 0;
+  if (!min) c.iaSempreLiberada = false;
+}, Number(b.dataset.ia) ? `IA liberada por ${b.dataset.ia} min` : "IA bloqueada"));
+
+$("semIANoGoogle").onchange = () => gravar((c) => { c.semIANoGoogle = $("semIANoGoogle").checked; });
+
+// ---------- início ----------
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) iniciarPainel(); else mostrar("login");
+})();
+if ("serviceWorker" in navigator) { /* sem offline: o painel sempre mostra dados atuais */ }
+</script>
+</body>
+</html>
