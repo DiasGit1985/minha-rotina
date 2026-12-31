@@ -203,6 +203,12 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
         <div id="tentativas" class="muted"></div>
       </div>
 
+      <div class="card">
+        <h2>Histórico de navegação</h2>
+        <select id="histDia" style="margin-bottom:10px"></select>
+        <div id="histNav"></div>
+      </div>
+
       <p class="muted" style="text-align:center">As mudanças chegam ao notebook em até 2 minutos, quando ele está ligado e com internet.</p>
     </div>
   </section>
@@ -412,6 +418,7 @@ function renderStatus() {
     : Date.now() < ateImg ? `<span class="pill ia">Imagens liberadas até ${hora(ateImg)}</span>` : '<span class="pill ok">Imagens bloqueadas (fora da janela livre)</span>';
 
   renderPedidos(disp);
+  renderHistoricoNav();
 
   // histórico
   const linhas = [];
@@ -636,6 +643,34 @@ document.querySelectorAll("[data-img]").forEach((b) => b.onclick = () => gravar(
   c.imagensLiberadaAte = min ? Date.now() + min * 60000 : 0;
   if (!min) c.imagensSempreLiberada = false;
 }, Number(b.dataset.img) ? `Imagens liberadas por ${b.dataset.img} min` : "Imagens bloqueadas"));
+
+// ---------- histórico de navegação ----------
+function rotuloDia(data) {
+  return new Date(data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+}
+function renderHistoricoNav() {
+  const dias = (estado.dias || []).filter((d) => (d.historico || []).length);
+  const sel = $("histDia"), box = $("histNav");
+  if (!dias.length) {
+    sel.style.display = "none";
+    box.innerHTML = '<p class="muted">Sem navegação registrada ainda. Começa a aparecer quando o notebook estiver na versão nova.</p>';
+    return;
+  }
+  sel.style.display = "";
+  const atual = sel.value;
+  sel.innerHTML = dias.map((d) => `<option value="${d.data}">${rotuloDia(d.data)} · ${(d.historico || []).length} páginas</option>`).join("");
+  if (dias.some((d) => d.data === atual)) sel.value = atual;
+  const dia = dias.find((d) => d.data === sel.value) || dias[0];
+  const itens = [...(dia.historico || [])].sort((a, b) => b.t - a.t);
+  box.innerHTML = itens.map((h) => {
+    let host = ""; try { host = new URL(h.u).hostname.replace(/^www\./, ""); } catch {}
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--borda)">
+      <span class="muted">${hora(h.t)}</span> · <b>${esc(host)}</b><br>
+      <a href="${esc(h.u)}" target="_blank" rel="noopener" style="word-break:break-all;font-size:13px">${esc(h.u)}</a>
+    </div>`;
+  }).join("");
+}
+$("histDia").onchange = renderHistoricoNav;
 
 // ---------- pedidos da criança ----------
 function renderPedidos(disp) {
