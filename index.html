@@ -266,10 +266,11 @@ let criando = false;
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-function hojeKey(d = new Date()) { const p = (n) => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+const FUSO = "America/Sao_Paulo";
+function hojeKey(d = new Date()) { return new Intl.DateTimeFormat("en-CA",{timeZone:FUSO,year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
 function normalizar(e) { return String(e||"").trim().toLowerCase().replace(/^[a-z]+:\/\//,"").replace(/^www\./,"").replace(/[?#].*$/,"").replace(/\/+$/,""); }
 function limparLista(txt) { return [...new Set(txt.split("\n").map(normalizar).filter(Boolean))]; }
-function hora(t) { return new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); }
+function hora(t) { return new Date(t).toLocaleTimeString("pt-BR",{timeZone:FUSO,hour:"2-digit",minute:"2-digit"}); }
 function haQuanto(iso) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (min < 2) return "agora há pouco"; if (min < 60) return `há ${min} min`;
@@ -374,7 +375,7 @@ function renderPendentes(lista) {
 function prioridadeCumprida(cfg, d, data) {
   const extra = (cfg.porDia || {})[data] || {};
   if (extra.liberado) return true;
-  const dow = new Date(data + "T12:00:00").getDay();
+  const dow = new Date(data + "T12:00:00Z").getUTCDay();
   if (!cfg.diasComMeta.includes(dow)) return true;
   const checks = (d && d.checks) || {};
   return (d ? d.prioridade_seg : 0) >= cfg.metaIngles * 60 && cfg.tarefas.every((t) => checks[t]);
@@ -385,7 +386,7 @@ function renderStatus() {
   const d = estado.dias.find((x) => x.data === hoje) || { prioridade_seg: 0, criativo_seg: 0, checks: {}, tentativas: [], modo: null };
   const disp = estado.dispositivos.find((x) => x.id === estado.atual) || {};
   const extra = (cfg.porDia || {})[hoje] || {};
-  const temMeta = cfg.diasComMeta.includes(new Date().getDay());
+  const temMeta = cfg.diasComMeta.includes(new Date(hojeKey() + "T12:00:00Z").getUTCDay());
   const meta = temMeta ? cfg.metaIngles : 0;
   const ingles = Math.floor(d.prioridade_seg / 60);
   const feitas = cfg.tarefas.filter((t) => (d.checks || {})[t]).length;
@@ -425,10 +426,10 @@ function renderStatus() {
   for (let i = 0; i < 14; i++) {
     const dt = new Date(); dt.setDate(dt.getDate() - i);
     const k = hojeKey(dt), r = estado.dias.find((x) => x.data === k);
-    const temM = cfg.diasComMeta.includes(dt.getDay());
+    const temM = cfg.diasComMeta.includes(new Date(k + "T12:00:00Z").getUTCDay());
     const ok = prioridadeCumprida(cfg, r, k);
     const ia = r ? (r.tentativas || []).filter((t) => t.m === "ia").length : 0;
-    linhas.push(`<tr><td>${dt.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})}</td>
+    linhas.push(`<tr><td>${dt.toLocaleDateString("pt-BR",{timeZone:FUSO,weekday:"short",day:"2-digit",month:"2-digit"})}</td>
       <td>${r ? Math.floor(r.prioridade_seg/60) + " min" : "—"} ${r && temM ? `<span class="pill ${ok ? "ok" : "nao"}">${ok ? "ok" : "não"}</span>` : ""}</td>
       <td>${r ? cfg.tarefas.filter((t) => (r.checks||{})[t]).length + "/" + cfg.tarefas.length : "—"}</td>
       <td>${r ? Math.floor(r.criativo_seg/60) + " min" : "—"}</td>
@@ -500,7 +501,7 @@ function renderListaRecados(cfg) {
     `<div style="background:var(--fundo);border-radius:10px;padding:10px 12px;margin-bottom:8px">
        <div style="white-space:pre-wrap;word-break:break-word">${esc(r.texto)}</div>
        <div class="muted" style="margin-top:4px;display:flex;justify-content:space-between;align-items:center">
-         <span>${new Date(r.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
+         <span>${new Date(r.t).toLocaleString("pt-BR",{timeZone:FUSO,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
          <button class="linkbtn" data-apagar-recado="${r.id}" style="color:var(--vermelho)">Apagar</button>
        </div>
      </div>`).join("");
@@ -538,7 +539,7 @@ function abrirPreview() {
   const extra = (cfg.porDia || {})[hoje] || {};
   const minutosOff = (Date.now() - new Date(disp.visto_em).getTime()) / 60000;
   const modo = minutosOff > 10 ? "offline" : (d.modo || "prioridade");
-  const temMeta = cfg.diasComMeta.includes(new Date().getDay());
+  const temMeta = cfg.diasComMeta.includes(new Date(hojeKey() + "T12:00:00Z").getUTCDay());
   const meta = temMeta ? cfg.metaIngles : 0;
   const ingles = Math.floor(d.prioridade_seg / 60);
   const pct = meta ? Math.min(100, d.prioridade_seg / (meta * 60) * 100) : 100;
@@ -555,7 +556,7 @@ function abrirPreview() {
 
   $("previewConteudo").innerHTML = `
     <h1>Olá, ${esc(cfg.nome || "Mariah")}!</h1>
-    <p class="pv-sub">${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+    <p class="pv-sub">${new Date().toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long" })}</p>
     <div class="pv-faixa ${modo}">${FAIXA_TXT[modo] || ""}</div>
     ${recadosHtml}
     <div class="pv-card">
@@ -646,7 +647,7 @@ document.querySelectorAll("[data-img]").forEach((b) => b.onclick = () => gravar(
 
 // ---------- histórico de navegação ----------
 function rotuloDia(data) {
-  return new Date(data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+  return new Date(data + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "UTC", weekday: "short", day: "2-digit", month: "2-digit" });
 }
 function renderHistoricoNav() {
   const dias = (estado.dias || []).filter((d) => (d.historico || []).length);
@@ -681,7 +682,7 @@ function renderPedidos(disp) {
   $("listaPedidos").innerHTML = pend.map((s) => `
     <div style="background:var(--fundo);border-radius:10px;padding:12px;margin-bottom:10px">
       <div style="white-space:pre-wrap;word-break:break-word;margin-bottom:4px">${esc(s.texto)}</div>
-      <div class="muted" style="margin-bottom:8px">${new Date(s.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
+      <div class="muted" style="margin-bottom:8px">${new Date(s.t).toLocaleString("pt-BR",{timeZone:FUSO,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
       <div class="grid3">
         <button class="btn" data-ped-img="30" data-ped-id="${esc(s.id)}">Liberar imagens 30 min</button>
         <button class="btn" data-ped-img="60" data-ped-id="${esc(s.id)}">60 min</button>
