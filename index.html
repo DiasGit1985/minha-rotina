@@ -111,6 +111,7 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
         </div>
         <p style="margin:10px 0 0"><button class="btn sec full" id="btnLiberarHoje">Liberar criatividade hoje</button></p>
         <p class="muted" id="vistoTxt" style="margin:10px 0 0"></p>
+        <p style="margin:10px 0 0"><button class="btn sec full" id="btnVerComoMariah">Ver a tela como a Mariah</button></p>
       </div>
 
       <div class="card">
@@ -182,6 +183,38 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
   </section>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- Prévia: a tela da Mariah (somente leitura) -->
+<div id="previewMariah" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;overflow:auto;padding:16px 0">
+  <div style="max-width:560px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#fff;border-radius:14px 14px 0 0;position:sticky;top:0">
+      <b>Como a Mariah vê · hoje</b>
+      <button class="btn" id="fecharPreview" style="padding:8px 14px;min-height:0">Fechar</button>
+    </div>
+    <div id="previewConteudo" style="background:#f3eee6;padding:14px;border-radius:0 0 14px 14px"></div>
+  </div>
+</div>
+<style>
+#previewConteudo h1{font-size:22px;margin:0 0 2px;color:#3a2f1a}
+#previewConteudo .pv-sub{color:#8a7a52;font-size:14px;margin:0 0 12px;text-transform:capitalize}
+#previewConteudo .pv-card{background:#fff;border:1px solid #ece3d2;border-radius:14px;padding:14px;margin-bottom:10px}
+#previewConteudo .pv-card h2{font-size:16px;margin:0 0 8px;color:#5a4a28}
+#previewConteudo .pv-faixa{border-radius:12px;padding:12px 14px;font-weight:600;margin-bottom:12px;font-size:15px}
+#previewConteudo .pv-faixa.prioridade{background:#fdf0e1;color:#8a4a0d}
+#previewConteudo .pv-faixa.livre{background:#e3f6ee;color:#0f6644}
+#previewConteudo .pv-faixa.encerrado,#previewConteudo .pv-faixa.fora,#previewConteudo .pv-faixa.offline{background:#ece9ff;color:#3b2fa0}
+#previewConteudo .pv-barra{height:12px;background:#eeeae0;border-radius:99px;overflow:hidden;margin:8px 0}
+#previewConteudo .pv-barra>div{height:100%;background:#e6a23c}
+#previewConteudo .pv-barra.ok>div{background:#1f9d6b}
+#previewConteudo .pv-btn{display:inline-block;background:#5b4cc4;color:#fff;border-radius:10px;padding:10px 14px;font-weight:600;text-align:center;margin-top:6px}
+#previewConteudo .pv-tarefa{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15px}
+#previewConteudo .pv-tiles{display:flex;flex-wrap:wrap;gap:8px}
+#previewConteudo .pv-tile{background:#f0ecff;color:#5b4cc4;border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px}
+#previewConteudo .pv-tile.off{background:#f0eee8;color:#b7ad97}
+#previewConteudo .pv-rec{background:#fff7e6;border:1px solid #f0d9a8;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+#previewConteudo .pv-busca{display:flex;gap:8px}
+#previewConteudo .pv-busca input{flex:1;padding:10px;border:1px solid #ece3d2;border-radius:10px;background:#faf7f1}
+</style>
 
 <script src="supabase.js"></script>
 <script>
@@ -413,6 +446,68 @@ $("btnRecado").onclick = () => {
   }, "Recado enviado! Chega na tela dela em até 2 min.");
   $("novoRecado").value = "";
 };
+
+// ---------- prévia: a tela da Mariah ----------
+const FAIXA_TXT = {
+  prioridade: "Primeiro a prioridade! Termine o inglês e as tarefas para liberar a criatividade.",
+  livre: "Parabéns, prioridade cumprida! A criatividade está liberada.",
+  encerrado: "Seu tempo livre de hoje acabou. Amanhã tem mais!",
+  fora: "Fora do horário de uso. Hora de descansar.",
+  offline: "Notebook desligado ou sem internet agora."
+};
+function nomeSite(d) { return d.split("/")[0].replace(/^www\./, "").replace(/\.(com\.br|com|org|net|br|tv)$/g, ""); }
+
+function abrirPreview() {
+  const cfg = estado.cfg, hoje = hojeKey();
+  const d = estado.dias.find((x) => x.data === hoje) || { prioridade_seg: 0, criativo_seg: 0, checks: {}, modo: null };
+  const disp = estado.dispositivos.find((x) => x.id === estado.atual) || {};
+  const extra = (cfg.porDia || {})[hoje] || {};
+  const minutosOff = (Date.now() - new Date(disp.visto_em).getTime()) / 60000;
+  const modo = minutosOff > 10 ? "offline" : (d.modo || "prioridade");
+  const temMeta = cfg.diasComMeta.includes(new Date().getDay());
+  const meta = temMeta ? cfg.metaIngles : 0;
+  const ingles = Math.floor(d.prioridade_seg / 60);
+  const pct = meta ? Math.min(100, d.prioridade_seg / (meta * 60) * 100) : 100;
+  const limite = cfg.limiteCriativo + (extra.bonusMin || 0);
+  const usado = Math.floor(d.criativo_seg / 60);
+  const restam = Math.max(0, limite - usado);
+  const liberado = modo === "livre";
+
+  const recados = (cfg.recados || []).slice().sort((a, b) => b.t - a.t);
+  const recadosHtml = recados.length ? `<div class="pv-card"><h2>Recados para você</h2>${
+    recados.map((r) => `<div class="pv-rec"><div style="white-space:pre-wrap;word-break:break-word">${esc(r.texto)}</div></div>`).join("")}</div>` : "";
+
+  const statusCriativo = { prioridade: "Bloqueado até terminar a prioridade.", livre: `Liberado — restam ${restam} min hoje.`, encerrado: "Tempo de hoje encerrado.", fora: "Fora do horário.", offline: "Bloqueado até terminar a prioridade." }[modo];
+
+  $("previewConteudo").innerHTML = `
+    <h1>Olá, ${esc(cfg.nome || "Mariah")}!</h1>
+    <p class="pv-sub">${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+    <div class="pv-faixa ${modo}">${FAIXA_TXT[modo] || ""}</div>
+    ${recadosHtml}
+    <div class="pv-card">
+      <h2>1º Prioridade: Inglês</h2>
+      <div><b>${ingles}</b> de <b>${meta}</b> minutos hoje</div>
+      <div class="pv-barra ${pct >= 100 ? "ok" : ""}"><div style="width:${pct}%"></div></div>
+      <div class="pv-btn">▶ Abrir curso de inglês</div>
+    </div>
+    <div class="pv-card">
+      <h2>2º Tarefas do dia</h2>
+      ${cfg.tarefas.length ? cfg.tarefas.map((t) => `<div class="pv-tarefa"><input type="checkbox" ${(d.checks || {})[t] ? "checked" : ""} disabled> ${esc(t)}</div>`).join("") : '<p class="muted">Nenhuma tarefa extra hoje.</p>'}
+    </div>
+    <div class="pv-card">
+      <h2>Pesquisar para a escola</h2>
+      <div class="pv-busca"><input type="text" placeholder="O que você quer pesquisar?" disabled><span class="pv-btn" style="margin:0">Pesquisar</span></div>
+    </div>
+    <div class="pv-card">
+      <h2>Criatividade</h2>
+      <p class="muted">${statusCriativo}</p>
+      <div class="pv-tiles">${cfg.criativos.map((s) => `<span class="pv-tile ${liberado ? "" : "off"}">${esc(nomeSite(s))}</span>`).join("")}</div>
+    </div>`;
+  $("previewMariah").classList.remove("hidden");
+}
+$("btnVerComoMariah").onclick = abrirPreview;
+$("fecharPreview").onclick = () => $("previewMariah").classList.add("hidden");
+$("previewMariah").onclick = (e) => { if (e.target.id === "previewMariah") $("previewMariah").classList.add("hidden"); };
 
 // ---------- formulário ----------
 function preencherForm() {
