@@ -134,6 +134,15 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
       </div>
 
       <div class="card">
+        <h2>Atalhos na tela dela</h2>
+        <p class="muted" style="margin:0 0 8px">Botões extras na tela da Mariah (ex.: conta bancária). O endereço é liberado automaticamente.</p>
+        <div id="listaAtalhos" style="margin-bottom:10px"></div>
+        <input id="atalhoNome" type="text" placeholder="Nome do botão (ex.: Sua conta bancária)" style="margin-bottom:6px">
+        <input id="atalhoUrl" type="text" placeholder="https://..." style="margin-bottom:8px">
+        <button class="btn full" id="btnAtalho">Adicionar atalho</button>
+      </div>
+
+      <div class="card">
         <h2>Sites liberados para ela</h2>
         <div id="sitesLiberados"></div>
       </div>
@@ -227,7 +236,7 @@ const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const LISTAS = ["dominiosPrioridade","criativos","sempre","bloqueados","ia"];
 const PADRAO = { nome:"", metaIngles:30, linkCurso:"", dominiosPrioridade:[], tarefas:[], diasComMeta:[1,2,3,4,5],
   horarioInicio:"07:00", horarioFim:"21:30", limiteCriativo:60, modoLivre:"lista", criativos:[], sempre:[],
-  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{}, recados:[] };
+  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{}, recados:[], atalhos:[] };
 
 let estado = { dispositivos: [], atual: null, cfg: null, versao: 0, dias: [] };
 let criando = false;
@@ -403,7 +412,42 @@ function renderStatus() {
 
   renderSitesLiberados(cfg);
   renderListaRecados(cfg);
+  renderListaAtalhos(cfg);
 }
+
+function hostDe(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+function renderListaAtalhos(cfg) {
+  const atalhos = cfg.atalhos || [];
+  if (!atalhos.length) { $("listaAtalhos").innerHTML = '<p class="muted">Nenhum atalho ainda.</p>'; return; }
+  $("listaAtalhos").innerHTML = atalhos.map((a) =>
+    `<div style="background:var(--fundo);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+         <b>${esc(a.nome || a.url)}</b>
+         <button class="linkbtn" data-apagar-atalho="${a.id}" style="color:var(--vermelho);flex:0 0 auto">Remover</button>
+       </div>
+       <div class="muted" style="word-break:break-all;margin-top:2px">${esc(a.url)}</div>
+     </div>`).join("");
+  $("listaAtalhos").querySelectorAll("[data-apagar-atalho]").forEach((b) => b.onclick = () => gravar((c) => {
+    c.atalhos = (c.atalhos || []).filter((x) => String(x.id) !== b.dataset.apagarAtalho);
+  }, "Atalho removido."));
+}
+
+$("btnAtalho").onclick = () => {
+  const nome = $("atalhoNome").value.trim(), url = $("atalhoUrl").value.trim();
+  if (!nome || !url) { toast("Preencha o nome e o endereço."); return; }
+  const host = hostDe(url);
+  if (!/^https?:\/\//i.test(url) || !host) { toast("Endereço inválido. Comece com https://"); return; }
+  gravar((c) => {
+    c.atalhos = c.atalhos || [];
+    c.atalhos.push({ id: Date.now() + "" + Math.floor(Math.random() * 1000), nome, url });
+    c.sempre = c.sempre || [];
+    if (!c.sempre.includes(host)) c.sempre.push(host);
+  }, "Atalho adicionado! Aparece na tela dela em até 2 min.");
+  $("atalhoNome").value = ""; $("atalhoUrl").value = "";
+};
 
 function renderSitesLiberados(cfg) {
   const grupo = (titulo, lista, nota) => {
@@ -494,6 +538,8 @@ function abrirPreview() {
       <h2>2º Tarefas do dia</h2>
       ${cfg.tarefas.length ? cfg.tarefas.map((t) => `<div class="pv-tarefa"><input type="checkbox" ${(d.checks || {})[t] ? "checked" : ""} disabled> ${esc(t)}</div>`).join("") : '<p class="muted">Nenhuma tarefa extra hoje.</p>'}
     </div>
+    ${(cfg.atalhos || []).length ? `<div class="pv-card"><h2>Meus atalhos</h2>${
+      (cfg.atalhos || []).map((a) => `<div class="pv-btn" style="display:block;margin:0 0 8px">${esc(a.nome || a.url)}</div>`).join("")}</div>` : ""}
     <div class="pv-card">
       <h2>Pesquisar para a escola</h2>
       <div class="pv-busca"><input type="text" placeholder="O que você quer pesquisar?" disabled><span class="pv-btn" style="margin:0">Pesquisar</span></div>
