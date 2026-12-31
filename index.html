@@ -125,6 +125,19 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
       </div>
 
       <div class="card">
+        <h2>Mensagem para a Mariah</h2>
+        <p class="muted" style="margin:0 0 8px">Aparece na tela dela em até 2 minutos.</p>
+        <textarea id="novoRecado" style="min-height:70px;font-family:inherit;font-size:16px" placeholder="Escreva um recado carinhoso ou uma instrução…"></textarea>
+        <p style="margin:8px 0 0"><button class="btn full" id="btnRecado">Enviar recado</button></p>
+        <div id="listaRecados" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sites liberados para ela</h2>
+        <div id="sitesLiberados"></div>
+      </div>
+
+      <div class="card">
         <details id="detRotina">
           <summary>Rotina e prioridade</summary>
           <label class="campo">Nome</label><input type="text" id="nome">
@@ -181,7 +194,7 @@ const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const LISTAS = ["dominiosPrioridade","criativos","sempre","bloqueados","ia"];
 const PADRAO = { nome:"", metaIngles:30, linkCurso:"", dominiosPrioridade:[], tarefas:[], diasComMeta:[1,2,3,4,5],
   horarioInicio:"07:00", horarioFim:"21:30", limiteCriativo:60, modoLivre:"lista", criativos:[], sempre:[],
-  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{} };
+  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{}, recados:[] };
 
 let estado = { dispositivos: [], atual: null, cfg: null, versao: 0, dias: [] };
 let criando = false;
@@ -354,7 +367,52 @@ function renderStatus() {
   const MOT = { ia: "IA", bloqueado: "site bloqueado", prioridade: "antes da prioridade", encerrado: "após o tempo livre", livre: "fora da lista", fora: "fora do horário" };
   const tent = (d.tentativas || []).slice().reverse().slice(0, 40);
   $("tentativas").innerHTML = tent.length ? tent.map((t) => `${hora(t.t)} · ${esc(t.host)} <span class="pill ${t.m === "ia" ? "ia" : "nao"}">${MOT[t.m] || esc(t.m)}</span>`).join("<br>") : "Nenhuma.";
+
+  renderSitesLiberados(cfg);
+  renderListaRecados(cfg);
 }
+
+function renderSitesLiberados(cfg) {
+  const grupo = (titulo, lista, nota) => {
+    if (!lista || !lista.length) return "";
+    const itens = lista.map((s) => `<span class="pill ok" style="margin:2px 4px 2px 0;display:inline-block">${esc(s)}</span>`).join("");
+    return `<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:4px"><b>${titulo}</b> — ${nota}</div>${itens}</div>`;
+  };
+  $("sitesLiberados").innerHTML =
+    grupo("Sempre", cfg.sempre, "a qualquer hora") +
+    grupo("Curso / prioridade", cfg.dominiosPrioridade, "a qualquer hora") +
+    grupo("Criatividade", cfg.criativos, "só depois de cumprir a prioridade") +
+    (cfg.modoLivre === "aberto" ? `<div class="muted">Após a prioridade, a internet fica <b>aberta</b> (menos os bloqueados e a IA).</div>` : "") +
+    `<p class="muted" style="margin:8px 0 0">Para adicionar ou remover, use <b>Listas de sites</b> abaixo.</p>`;
+}
+
+function renderListaRecados(cfg) {
+  const recados = (cfg.recados || []).slice().sort((a, b) => b.t - a.t);
+  if (!recados.length) { $("listaRecados").innerHTML = '<p class="muted">Nenhum recado enviado ainda.</p>'; return; }
+  $("listaRecados").innerHTML = recados.map((r) =>
+    `<div style="background:var(--fundo);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+       <div style="white-space:pre-wrap;word-break:break-word">${esc(r.texto)}</div>
+       <div class="muted" style="margin-top:4px;display:flex;justify-content:space-between;align-items:center">
+         <span>${new Date(r.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span>
+         <button class="linkbtn" data-apagar-recado="${r.id}" style="color:var(--vermelho)">Apagar</button>
+       </div>
+     </div>`).join("");
+  $("listaRecados").querySelectorAll("[data-apagar-recado]").forEach((b) => b.onclick = () => gravar((c) => {
+    c.recados = (c.recados || []).filter((x) => String(x.id) !== b.dataset.apagarRecado);
+  }, "Recado apagado."));
+}
+
+$("btnRecado").onclick = () => {
+  const texto = $("novoRecado").value.trim();
+  if (!texto) { toast("Escreva o recado primeiro."); return; }
+  if (texto.length > 500) { toast("Recado muito longo (máx. 500)."); return; }
+  gravar((c) => {
+    c.recados = c.recados || [];
+    c.recados.push({ id: Date.now() + "" + Math.floor(Math.random() * 1000), t: Date.now(), texto });
+    if (c.recados.length > 20) c.recados = c.recados.slice(-20);
+  }, "Recado enviado! Chega na tela dela em até 2 min.");
+  $("novoRecado").value = "";
+};
 
 // ---------- formulário ----------
 function preencherForm() {
