@@ -114,6 +114,11 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
         <p style="margin:10px 0 0"><button class="btn sec full" id="btnVerComoMariah">Ver a tela como a Mariah</button></p>
       </div>
 
+      <div class="card" id="cardPedidos" hidden style="border-color:var(--roxo)">
+        <h2>Pedidos da Mariah</h2>
+        <div id="listaPedidos"></div>
+      </div>
+
       <div class="card">
         <h2>Inteligência Artificial</h2>
         <p id="iaStatus" style="margin:0 0 10px"></p>
@@ -123,6 +128,17 @@ details summary::after{content:"+";float:right;color:var(--cinza)}details[open] 
           <button class="btn vermelho" data-ia="0">Bloquear</button>
         </div>
         <label class="chk"><input type="checkbox" id="semIANoGoogle"> Google sem resumo por IA</label>
+      </div>
+
+      <div class="card">
+        <h2>Pesquisa de imagens</h2>
+        <p id="imgStatus" style="margin:0 0 10px"></p>
+        <div class="grid3">
+          <button class="btn" data-img="30">30 min</button>
+          <button class="btn" data-img="60">1 hora</button>
+          <button class="btn vermelho" data-img="0">Bloquear</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Fora da janela livre, a busca por imagens (Google Imagens e Lens) fica bloqueada. Libere por um tempo para a lição.</p>
       </div>
 
       <div class="card">
@@ -236,7 +252,8 @@ const DIAS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const LISTAS = ["dominiosPrioridade","criativos","sempre","bloqueados","ia"];
 const PADRAO = { nome:"", metaIngles:30, linkCurso:"", dominiosPrioridade:[], tarefas:[], diasComMeta:[1,2,3,4,5],
   horarioInicio:"07:00", horarioFim:"21:30", limiteCriativo:60, modoLivre:"lista", criativos:[], sempre:[],
-  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true, porDia:{}, recados:[], atalhos:[] };
+  bloqueados:[], ia:[], iaSempreLiberada:false, iaLiberadaAte:0, semIANoGoogle:true,
+  imagensSempreLiberada:false, imagensLiberadaAte:0, porDia:{}, recados:[], atalhos:[] };
 
 let estado = { dispositivos: [], atual: null, cfg: null, versao: 0, dias: [] };
 let criando = false;
@@ -300,7 +317,7 @@ async function iniciarPainel() {
 async function carregar() {
   const [{ data: pend }, { data: disps }] = await Promise.all([
     sb.rpc("rotina_pendentes"),
-    sb.from("rotina_dispositivos").select("id,nome,visto_em,versao_ext").order("visto_em", { ascending: false })
+    sb.from("rotina_dispositivos").select("id,nome,visto_em,versao_ext,solicitacoes").order("visto_em", { ascending: false })
   ]);
   renderPendentes(pend || []);
   estado.dispositivos = disps || [];
@@ -389,6 +406,12 @@ function renderStatus() {
   $("iaStatus").innerHTML = cfg.iaSempreLiberada ? '<span class="pill nao">IA sempre liberada</span>'
     : Date.now() < ate ? `<span class="pill ia">IA liberada até ${hora(ate)}</span>` : '<span class="pill ok">IA bloqueada</span>';
   $("semIANoGoogle").checked = !!cfg.semIANoGoogle;
+
+  const ateImg = cfg.imagensLiberadaAte || 0;
+  $("imgStatus").innerHTML = cfg.imagensSempreLiberada ? '<span class="pill nao">Imagens sempre liberadas</span>'
+    : Date.now() < ateImg ? `<span class="pill ia">Imagens liberadas até ${hora(ateImg)}</span>` : '<span class="pill ok">Imagens bloqueadas (fora da janela livre)</span>';
+
+  renderPedidos(disp);
 
   // histórico
   const linhas = [];
@@ -607,6 +630,40 @@ document.querySelectorAll("[data-ia]").forEach((b) => b.onclick = () => gravar((
   c.iaLiberadaAte = min ? Date.now() + min * 60000 : 0;
   if (!min) c.iaSempreLiberada = false;
 }, Number(b.dataset.ia) ? `IA liberada por ${b.dataset.ia} min` : "IA bloqueada"));
+
+document.querySelectorAll("[data-img]").forEach((b) => b.onclick = () => gravar((c) => {
+  const min = Number(b.dataset.img);
+  c.imagensLiberadaAte = min ? Date.now() + min * 60000 : 0;
+  if (!min) c.imagensSempreLiberada = false;
+}, Number(b.dataset.img) ? `Imagens liberadas por ${b.dataset.img} min` : "Imagens bloqueadas"));
+
+// ---------- pedidos da criança ----------
+function renderPedidos(disp) {
+  const todos = (disp && disp.solicitacoes) || [];
+  const pend = todos.filter((s) => (s.status || "pendente") === "pendente").sort((a, b) => b.t - a.t);
+  $("cardPedidos").hidden = !pend.length;
+  if (!pend.length) { $("listaPedidos").innerHTML = ""; return; }
+  $("listaPedidos").innerHTML = pend.map((s) => `
+    <div style="background:var(--fundo);border-radius:10px;padding:12px;margin-bottom:10px">
+      <div style="white-space:pre-wrap;word-break:break-word;margin-bottom:4px">${esc(s.texto)}</div>
+      <div class="muted" style="margin-bottom:8px">${new Date(s.t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>
+      <div class="grid3">
+        <button class="btn" data-ped-img="30" data-ped-id="${esc(s.id)}">Liberar imagens 30 min</button>
+        <button class="btn" data-ped-img="60" data-ped-id="${esc(s.id)}">60 min</button>
+        <button class="btn vermelho" data-ped-no="${esc(s.id)}">Dispensar</button>
+      </div>
+    </div>`).join("");
+  $("listaPedidos").querySelectorAll("[data-ped-img]").forEach((b) => b.onclick = async () => {
+    const min = Number(b.dataset.pedImg);
+    await gravar((c) => { c.imagensLiberadaAte = Date.now() + min * 60000; }, `Imagens liberadas por ${min} min`);
+    await sb.rpc("rotina_resolver_solicitacao", { p_disp: estado.atual, p_sol_id: b.dataset.pedId, p_status: "atendida" });
+    carregar();
+  });
+  $("listaPedidos").querySelectorAll("[data-ped-no]").forEach((b) => b.onclick = async () => {
+    await sb.rpc("rotina_resolver_solicitacao", { p_disp: estado.atual, p_sol_id: b.dataset.pedNo, p_status: "dispensada" });
+    toast("Pedido dispensado."); carregar();
+  });
+}
 
 $("semIANoGoogle").onchange = () => gravar((c) => { c.semIANoGoogle = $("semIANoGoogle").checked; });
 
